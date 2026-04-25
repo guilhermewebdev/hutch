@@ -105,7 +105,8 @@ router_settings:
 EOF
 fi
 
-# Fix permissions for all generated configs
+# Fix home directory and generated config ownership
+chown "${UID_VAL}:${GID_VAL}" /home/user
 chown -R "${UID_VAL}:${GID_VAL}" /home/user/.api_keys /home/user/.litellm.yaml /home/user/.config /home/user/.openhands 2>/dev/null || true
 
 # --- LOAD API KEYS ---
