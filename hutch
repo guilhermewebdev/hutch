@@ -109,28 +109,50 @@ _config_set() {
         docker|podman) ;;
         *) echo "runtime must be 'docker' or 'podman' (got: $value)" >&2; exit 1 ;;
       esac
+      if ! command -v "$value" &>/dev/null; then
+        echo "Warning: '$value' is not installed or not on PATH." >&2
+        echo "  hutch will fail until you install it." >&2
+      fi
       if grep -q "^HUTCH_RUNTIME=" "$CONFIG_FILE" 2>/dev/null; then
         sed -i "s|^HUTCH_RUNTIME=.*|HUTCH_RUNTIME=\"$value\"|" "$CONFIG_FILE"
       else
         echo "HUTCH_RUNTIME=\"$value\"" >> "$CONFIG_FILE"
       fi
       echo "Runtime set to: $value"
+      if [ -n "${HUTCH_RUNTIME_ENV_OVERRIDE:-}" ] && [ "$HUTCH_RUNTIME_ENV_OVERRIDE" != "$value" ]; then
+        echo ""
+        echo "Note: \$HUTCH_RUNTIME=$HUTCH_RUNTIME_ENV_OVERRIDE is set in your shell" >&2
+        echo "      and overrides this config. Run 'unset HUTCH_RUNTIME' to use" >&2
+        echo "      the config value, or remove it from your shell rc file." >&2
+      fi
       ;;
     *) echo "Unknown config key: $key" >&2; exit 1 ;;
   esac
 }
 
 _config_show() {
+  local file_runtime
   _load_config
+  file_runtime="${HUTCH_RUNTIME:-}"
   echo "Configuration ($CONFIG_FILE):"
   echo ""
   echo "  editor    ${HUTCH_EDITOR:-(not set — using \$VISUAL / \$EDITOR / auto-detect)}"
-  echo "  runtime   ${HUTCH_RUNTIME:-(not set — auto-detect: prefer docker, fall back to podman)}"
+  echo "  runtime   ${file_runtime:-(not set — auto-detect: prefer docker, fall back to podman)}"
   echo ""
   echo "Environment overrides (take priority over config):"
   echo "  \$VISUAL         ${VISUAL:-  (not set)}"
   echo "  \$EDITOR         ${EDITOR:-  (not set)}"
   echo "  \$HUTCH_RUNTIME  ${HUTCH_RUNTIME_ENV_OVERRIDE:-  (not set)}"
+  echo ""
+  local source
+  if [ -n "${HUTCH_RUNTIME_ENV_OVERRIDE:-}" ]; then
+    source="\$HUTCH_RUNTIME env var"
+  elif [ -n "$file_runtime" ]; then
+    source="config file"
+  else
+    source="auto-detect"
+  fi
+  echo "Active runtime: $ENGINE  (from $source)"
 }
 
 # --- Container runtime ---
