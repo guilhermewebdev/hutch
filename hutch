@@ -458,14 +458,14 @@ _service_up() {
   # Ensure the requested service file is included even if not in the profile.
   # This allows testing a service before permanently adding it to the profile.
   local found=0
-  for f in "${SERVICE_ARGS[@]}"; do
+  for f in ${SERVICE_ARGS[@]+"${SERVICE_ARGS[@]}"}; do
     if [ "$f" = "$svc_file" ]; then found=1; break; fi
   done
   if [ "$found" -eq 0 ]; then
     SERVICE_ARGS+=("-f" "$svc_file")
   fi
   
-  "${COMPOSE_CMD[@]}" -p "$profile" -f "$(_base_file "$BASE")" "${SERVICE_ARGS[@]}" up -d --remove-orphans "$service"
+  "${COMPOSE_CMD[@]}" -p "$profile" -f "$(_base_file "$BASE")" ${SERVICE_ARGS[@]+"${SERVICE_ARGS[@]}"} up -d --remove-orphans "$service"
 }
 
 _service_down() {
@@ -480,14 +480,14 @@ _service_down() {
 
   # Ensure the requested service file is included even if not in the profile.
   local found=0
-  for f in "${SERVICE_ARGS[@]}"; do
+  for f in ${SERVICE_ARGS[@]+"${SERVICE_ARGS[@]}"}; do
     if [ "$f" = "$svc_file" ]; then found=1; break; fi
   done
   if [ "$found" -eq 0 ]; then
     SERVICE_ARGS+=("-f" "$svc_file")
   fi
 
-  "${COMPOSE_CMD[@]}" -p "$profile" -f "$(_base_file "$BASE")" "${SERVICE_ARGS[@]}" stop "$service"
+  "${COMPOSE_CMD[@]}" -p "$profile" -f "$(_base_file "$BASE")" ${SERVICE_ARGS[@]+"${SERVICE_ARGS[@]}"} stop "$service"
 }
 
 _service_list() {
@@ -655,13 +655,13 @@ _run() {
   _check_workspace_depth
   _export_env "$profile"
   _build_service_args
-  "${COMPOSE_CMD[@]}" -p "$profile" -f "$base_file" "${SERVICE_ARGS[@]}" run --rm --remove-orphans main "$@"
+  "${COMPOSE_CMD[@]}" -p "$profile" -f "$base_file" ${SERVICE_ARGS[@]+"${SERVICE_ARGS[@]}"} run --rm --remove-orphans main "$@"
   local exit_code=$?
 
   # Only down if no other 'main' containers for this profile are running.
   # This allows multiple shells for the same profile to coexist.
   if [ -z "$($ENGINE ps -q --filter "label=com.docker.compose.project=$profile" --filter "label=com.docker.compose.service=main")" ]; then
-    "${COMPOSE_CMD[@]}" -p "$profile" -f "$base_file" "${SERVICE_ARGS[@]}" down --remove-orphans --timeout 5 2>/dev/null || true
+    "${COMPOSE_CMD[@]}" -p "$profile" -f "$base_file" ${SERVICE_ARGS[@]+"${SERVICE_ARGS[@]}"} down --remove-orphans --timeout 5 2>/dev/null || true
   fi
 
   return $exit_code
@@ -672,7 +672,7 @@ _down_profile() {
   _load_profile "$profile"
   _export_env "$profile"
   _build_service_args
-  "${COMPOSE_CMD[@]}" -p "$profile" -f "$(_base_file "$BASE")" "${SERVICE_ARGS[@]}" down --remove-orphans --timeout 5
+  "${COMPOSE_CMD[@]}" -p "$profile" -f "$(_base_file "$BASE")" ${SERVICE_ARGS[@]+"${SERVICE_ARGS[@]}"} down --remove-orphans --timeout 5
 }
 
 _exec_profile() {
