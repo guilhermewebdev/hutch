@@ -9,6 +9,7 @@
 services:
   dind:
     image: docker:dind
+    hostname: dind
     labels:
       hutch.service: "dind"
     privileged: true
@@ -28,7 +29,10 @@ services:
       - DOCKER_TLS_VERIFY=1
       - DOCKER_CERT_PATH=/certs/client
     volumes:
-      - dind_certs:/certs/client:ro
+      # Mount at /certs (not /certs/client): docker:dind writes its tree as
+      # /certs/{ca,client,server}/, so DOCKER_CERT_PATH=/certs/client lines
+      # up with the client subdir the daemon generates.
+      - dind_certs:/certs:ro
     depends_on:
       - dind
 
