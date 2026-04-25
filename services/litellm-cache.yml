@@ -9,6 +9,7 @@
 
 services:
   litellm-cache:
+    platform: "${HUTCH_PLATFORM:-}"
     image: redis:alpine
     labels:
       hutch.service: "litellm-cache"

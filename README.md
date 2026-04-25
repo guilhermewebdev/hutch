@@ -149,10 +149,26 @@ cat > ~/.config/hutch/my-profile <<EOF
 BASE="my-tool"
 COMMAND="my-tool"
 DESCRIPTION="My tool – work account"
+PLATFORM=""
 EOF
 
 hutch my-profile
 ```
+
+### Pinning a platform
+
+The `PLATFORM` field forces every container in a profile to a specific
+architecture. Leave it empty to use the host's native architecture (default).
+
+```bash
+# ~/.config/hutch/my-profile
+PLATFORM="linux/arm64"   # force arm64 (e.g. on Apple Silicon)
+PLATFORM="linux/amd64"   # force amd64 (e.g. for parity testing)
+PLATFORM=""              # use host default
+```
+
+The value is applied to the main container and every service the profile
+references (`litellm`, `dind`, etc.), so the whole stack stays on one arch.
 
 ## Included images
 
@@ -221,6 +237,17 @@ BASE="docker"
 > full Docker access — including the ability to run privileged containers with host filesystem
 > access. Any process inside (including AI agents) inherits this capability. Use only in contexts
 > you trust.
+
+### Rootless containers with podman
+
+Every interactive image (`claude`, `gemini`, `aider`, `goose`, `openhands`,
+`all`, `ubuntu`) ships with `podman`, `buildah`, and `skopeo`. The entrypoint
+configures `/etc/subuid`/`/etc/subgid` and `/etc/containers/storage.conf`
+automatically, so `podman run …` works inside any profile — no daemon, no host
+socket required.
+
+The storage driver is chosen at runtime: `overlay` + `fuse-overlayfs` when
+`/dev/fuse` is available, otherwise `vfs` (slower but always works).
 
 ## Profile isolation
 

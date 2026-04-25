@@ -145,7 +145,7 @@ _load_profile() {
     _list_profiles >&2
     exit 1
   fi
-  BUILD="" BASE="" COMMAND="" DESCRIPTION="" SERVICES=""
+  BUILD="" BASE="" COMMAND="" DESCRIPTION="" SERVICES="" PLATFORM=""
   # shellcheck source=/dev/null
   source "$config"
   BASE="${BASE:-default}"
@@ -174,7 +174,7 @@ _list_profiles() {
     [ -f "$config" ] || continue
     local name
     name="$(basename "$config")"
-    BUILD="" BASE="" COMMAND="" DESCRIPTION="" SERVICES=""
+    BUILD="" BASE="" COMMAND="" DESCRIPTION="" SERVICES="" PLATFORM=""
     # shellcheck source=/dev/null
     source "$config"
     BASE="${BASE:-default}"
@@ -256,6 +256,7 @@ _new_base() {
   cat > "$dest" <<EOF
 services:
   main:
+    platform: "\${HUTCH_PLATFORM:-}"
     build:
       context: "\${HUTCH_IMAGES_DIR}"
       dockerfile: "\${HUTCH_BUILD}/Dockerfile"
@@ -322,6 +323,7 @@ _new_service() {
 
 services:
   $name:
+    platform: "\${HUTCH_PLATFORM:-}"
     image: "TODO"
     labels:
       hutch.service: "$name"
@@ -506,6 +508,8 @@ BASE="default"
 SERVICES=""
 COMMAND=""
 DESCRIPTION=""
+# Pin a platform (e.g. linux/arm64, linux/amd64). Leave empty for host default.
+PLATFORM=""
 EOF
   echo "Profile created: $dest"
   _open_editor "$dest"
@@ -525,6 +529,10 @@ _export_env() {
   export HUTCH_GID="$(id -g)"
   export HUTCH_DOCKER_GID="$(getent group docker 2>/dev/null | cut -d: -f3 || echo 999)"
   export HUTCH_MCP_DIR="$HOME/HutchMCP/$profile"
+  # PLATFORM is optional — empty means "use the host's native architecture".
+  # Set in the profile file to pin a specific platform (e.g. linux/arm64,
+  # linux/amd64) for all containers spawned by that profile.
+  export HUTCH_PLATFORM="${PLATFORM:-}"
 }
 
 _check_workspace_depth() {
