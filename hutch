@@ -181,6 +181,19 @@ _resolve_runtime() {
   ENGINE="$resolved"
   COMPOSE_CMD=("$resolved" compose)
   export HUTCH_RUNTIME="$resolved"
+
+  # When podman is the engine, `podman compose` delegates to whatever
+  # docker-compose plugin is on PATH (often Docker Desktop's). That plugin
+  # talks to whatever DOCKER_HOST points to — by default the docker daemon,
+  # which doesn't see podman's image store. Point it at the podman socket so
+  # the build and the run land in the same place.
+  if [ "$resolved" = "podman" ] && [ -z "${DOCKER_HOST:-}" ]; then
+    local podman_sock
+    podman_sock="$(podman info --format '{{.Host.RemoteSocket.Path}}' 2>/dev/null || true)"
+    if [ -n "$podman_sock" ]; then
+      export DOCKER_HOST="unix://$podman_sock"
+    fi
+  fi
 }
 
 # --- Editor ---
