@@ -218,12 +218,29 @@ The `mcp-files` service serves host files from `~/HutchMCP/<profile>/` over the 
   - **Gemini:** Use `@hutch-files://path/to/file` to reference context.
   - **Claude:** Claude automatically discovers tools to list and read the directory.
 - **Host Sync:** Place any files in `~/HutchMCP/<profile>/` on your host to make them available to your AI agents.
+## Container runtime
+
+Hutch can drive either `docker` or `podman` as its container engine. Selection
+order: the `HUTCH_RUNTIME` env var, the `runtime` config field, then auto-detect
+(prefers `docker` when both are installed).
+
+```bash
+hutch config runtime podman   # persist a default
+HUTCH_RUNTIME=podman hutch …  # one-off override
+hutch config                  # show the current resolved runtime
+```
+
+Existing volumes do not migrate between engines — `docker volume ls` and
+`podman volume ls` are separate stores. To move a profile, either start fresh
+or copy the volume contents manually before switching.
+
 ## Included bases
 
-| Base | Docker access | Use case |
+| Base | Container access | Use case |
 |---|---|---|
-| `default` | None | AI agents and tools that don't need Docker |
-| `docker` | Host socket (opt-in) | Running `docker`/`docker compose` from inside the container |
+| `default` | None | AI agents and tools that don't need a container engine |
+| `docker` | Host docker socket (opt-in) | Running `docker`/`docker compose` from inside the container |
+| `podman` | Host podman socket (opt-in) | Running `podman`/`docker` (compat API) from inside the container |
 | `dind` | Isolated daemon | Full Docker isolation — no host socket exposed |
 
 By default all profiles use `default` (no Docker access). To enable Docker CLI access, set `BASE="docker"` in your profile:

@@ -1,0 +1,49 @@
+# Podman socket base
+#
+# Mounts the host's rootless podman socket into the container, exposing the
+# Docker-compatible API at /run/podman/podman.sock. Tools that speak the docker
+# API (including the docker CLI) work against it transparently.
+#
+# Prerequisites on the host (rootless):
+#   systemctl --user enable --now podman.socket
+#   # socket appears at /run/user/$UID/podman/podman.sock
+#
+# Override the host socket path with HUTCH_PODMAN_SOCKET if it lives elsewhere
+# (e.g. rootful: HUTCH_PODMAN_SOCKET=/run/podman/podman.sock).
+#
+# WARNING: any process in the container — including AI agents — can use this
+# socket to launch containers with full podman privileges. Use only in trusted
+# contexts.
+#
+# To use: set BASE="podman" in your profile.
+
+services:
+  main:
+    platform: "${HUTCH_PLATFORM:-}"
+    build:
+      context: "${HUTCH_IMAGES_DIR}"
+      dockerfile: "${HUTCH_BUILD}/Dockerfile"
+    image: "${HUTCH_IMAGE}"
+    stdin_open: true
+    tty: true
+    hostname: "${HUTCH_PROFILE}"
+    labels:
+      hutch.profile: "${HUTCH_PROFILE}"
+    environment:
+      - HUTCH_USER
+      - HUTCH_UID
+      - HUTCH_GID
+      - HUTCH_DOCKER_GID
+      - HUTCH_WORKSPACE
+      - TERM
+      - COLORTERM
+      - DOCKER_HOST=unix:///run/podman/podman.sock
+    volumes:
+      - profile_home:/home/user
+      - "${HUTCH_WORKSPACE}:${HUTCH_WORKSPACE}"
+      - "${HUTCH_PODMAN_SOCKET}:/run/podman/podman.sock"
+    working_dir: "${HUTCH_WORKSPACE}"
+
+volumes:
+  profile_home:
+    name: "${HUTCH_PROFILE}_home"
