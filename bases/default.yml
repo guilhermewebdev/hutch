@@ -1,5 +1,6 @@
 services:
   main:
+    platform: "${HUTCH_PLATFORM:-}"
     build:
       context: "${HUTCH_IMAGES_DIR}"
       dockerfile: "${HUTCH_BUILD}/Dockerfile"

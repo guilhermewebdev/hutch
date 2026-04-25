@@ -6,6 +6,7 @@
 
 services:
   litellm:
+    platform: "${HUTCH_PLATFORM:-}"
     build:
       context: "${HUTCH_IMAGES_DIR}"
       dockerfile: "litellm/Dockerfile"

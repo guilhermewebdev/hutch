@@ -52,6 +52,36 @@ if [ -n "$DOCKER_GID" ]; then
     fi
 fi
 
+# --- PODMAN ROOTLESS SETUP ---
+# Subuid/subgid mappings let the user spawn user namespaces required by
+# rootless podman. Only added if missing for the current user.
+if [ -w /etc/subuid ] && ! grep -q "^${USERNAME}:" /etc/subuid 2>/dev/null; then
+    echo "${USERNAME}:100000:65536" >> /etc/subuid
+fi
+if [ -w /etc/subgid ] && ! grep -q "^${USERNAME}:" /etc/subgid 2>/dev/null; then
+    echo "${USERNAME}:100000:65536" >> /etc/subgid
+fi
+
+# Storage driver: overlay+fuse-overlayfs when /dev/fuse is usable, vfs otherwise.
+# vfs is slower but works in any nested container. Skip if a config already exists.
+if [ ! -f /etc/containers/storage.conf ]; then
+    mkdir -p /etc/containers
+    if [ -c /dev/fuse ]; then
+        cat > /etc/containers/storage.conf <<EOF
+[storage]
+driver = "overlay"
+
+[storage.options.overlay]
+mount_program = "/usr/bin/fuse-overlayfs"
+EOF
+    else
+        cat > /etc/containers/storage.conf <<EOF
+[storage]
+driver = "vfs"
+EOF
+    fi
+fi
+
 # --- INITIALIZE CONFIG TEMPLATES ---
 
 # 1. Create .api_keys template if missing

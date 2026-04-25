@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y \
     ripgrep fd-find \
     iputils-ping nmap traceroute mtr tcpdump whois iperf3 socat \
     cmake autoconf automake pkg-config ninja-build meson \
-    podman buildah skopeo \
+    podman buildah skopeo fuse-overlayfs uidmap slirp4netns \
     gdb strace ltrace \
     bzip2 \
     && ln -s /usr/bin/batcat /usr/local/bin/bat \
